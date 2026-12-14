@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: cats-vs-dogs-deploy
-  cancel-in-progress: false
-
 env:
   IMAGE: saurabhburnwal/cats-vs-dogs
 
@@ -96,6 +92,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: [build, publish]
     # Self-hosted runner on the machine that hosts the kind cluster
+    # One deployment at a time; this limit does not affect build and test.
+    concurrency:
+      group: cats-vs-dogs-deploy
+      cancel-in-progress: false
     runs-on: [self-hosted, kind-ete]
     env:
       VERSION: ${{ needs.build.outputs.version }}
