@@ -4,7 +4,6 @@ name: CI/CD - Cats vs Dogs
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "evidence/**"]
   workflow_dispatch:
 
 permissions:
@@ -69,7 +68,7 @@ jobs:
           docker run -d --name smoke -p 8080:8080 $IMAGE:${{ needs.build.outputs.version }}
           curl --retry 15 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8080/healthz
           curl -fsS http://127.0.0.1:8080/api/info | tee info.json
-          grep -q '"version":"${{ needs.build.outputs.version }}"' info.json
+          grep -qF '"version":"${{ needs.build.outputs.version }}"' info.json
           docker rm -f smoke
 
   publish:
@@ -115,4 +114,4 @@ jobs:
         run: |
           curl --retry 10 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:30080/api/info | tee info.json
           echo
-          grep -q "\"version\":\"$VERSION\"" info.json
+          grep -qF "\"version\":\"$VERSION\"" info.json
