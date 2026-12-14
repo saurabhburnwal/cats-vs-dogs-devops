@@ -1,9 +1,9 @@
-# Build -> Test -> Publish -> Deploy. Runs automatically on every push to main.
+# Build -> Test -> Publish -> Deploy.
+# Every push to any branch is built and tested; only main is published and deployed.
 name: CI/CD - Cats vs Dogs
 
 on:
   push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -73,6 +73,7 @@ jobs:
 
   publish:
     name: Publish image to Docker Hub
+    if: github.ref == 'refs/heads/main'
     needs: [build, test]
     runs-on: ubuntu-latest
     steps:
@@ -92,6 +93,7 @@ jobs:
 
   deploy:
     name: Deploy to Kubernetes
+    if: github.ref == 'refs/heads/main'
     needs: [build, publish]
     # Self-hosted runner on the machine that hosts the kind cluster
     runs-on: [self-hosted, kind-ete]
