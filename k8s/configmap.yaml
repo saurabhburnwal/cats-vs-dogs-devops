@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cats-dogs-config
+  namespace: cats-dogs
+  labels: {app: cats-vs-dogs}
+data:
+  APP_TITLE: "Cats vs Dogs"
+  WELCOME_MESSAGE: "Which team gets your vote?"
+  APP_ENVIRONMENT: production
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"

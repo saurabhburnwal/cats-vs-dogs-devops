@@ -1,0 +1,4 @@
+replicaCount: 3
+config:
+  title: "Cats vs Dogs Finals"
+  welcomeMessage: "Cast your vote for the campus favourite!"

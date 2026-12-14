@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: data-cleanup-cronjob
+  namespace: cats-dogs
+  labels: {app: cats-vs-dogs}
+spec:
+  schedule: "*/1 * * * *"  # Every minute for the demo, daily in production.
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    metadata:
+      labels: {app: cats-vs-dogs}
+    spec:
+      template:
+        metadata:
+          labels: {app: cats-vs-dogs, component: cleanup}
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: cleanup
+              image: redis:7-alpine
+              env:
+                - name: REDISCLI_AUTH
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-credentials
+                      key: REDIS_PASSWORD
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  before=$(redis-cli -h redis -e LLEN vote_events)
+                  echo "Events before cleanup: $before"
+                  redis-cli -h redis -e LTRIM vote_events 0 99
+                  after=$(redis-cli -h redis -e LLEN vote_events)
+                  echo "Events after cleanup: $after"
+              resources:
+                requests: {cpu: 10m, memory: 16Mi}
+                limits: {cpu: 50m, memory: 32Mi}

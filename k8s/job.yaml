@@ -1,0 +1,38 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-init-job
+  namespace: cats-dogs
+  labels: {app: cats-vs-dogs}
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels: {app: cats-vs-dogs, component: init}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: db-init
+          image: redis:7-alpine
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: REDIS_PASSWORD
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until redis-cli -h redis PING | grep -qx PONG; do
+                echo "Waiting for Redis"
+                sleep 2
+              done
+              redis-cli -h redis -e HSETNX votes cats 0
+              redis-cli -h redis -e HSETNX votes dogs 0
+              echo "Created missing counters and preserved existing votes"
+              now=$(date -u +%FT%TZ)
+              redis-cli -h redis -e SET app:initialized "$now"
+              echo "Initialized at $now"
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 50m, memory: 32Mi}

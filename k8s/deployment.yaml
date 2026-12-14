@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-vs-dogs
+  namespace: cats-dogs
+  labels: {app: cats-vs-dogs}
+  annotations:
+    kubernetes.io/change-cause: "Initial release v1.0.0"
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: cats-vs-dogs, component: web, instance: standalone}
+  template:
+    metadata:
+      labels: {app: cats-vs-dogs, component: web, instance: standalone}
+    spec:
+      containers:
+        - name: cats-vs-dogs
+          image: saurabhburnwal/cats-vs-dogs:1.0.0
+          lifecycle:
+            preStop:          # keep serving while the pod is removed from the Service
+              sleep: {seconds: 5}
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: cats-dogs-config
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: REDIS_PASSWORD
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            timeoutSeconds: 3

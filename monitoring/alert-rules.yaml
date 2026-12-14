@@ -1,0 +1,41 @@
+# Alert rules. The label team="ops" makes Alertmanager e-mail the operations team.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cats-dogs-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: cats-dogs.rules
+      rules:
+        - alert: CatsDogsAppUnavailable
+          # "or vector(0)" keeps the alert working when the metric disappears completely
+          expr: |
+            sum(kube_deployment_status_replicas_available{namespace="cats-dogs",deployment="cats-vs-dogs"} or vector(0)) == 0
+          for: 30s
+          labels: { severity: critical, team: ops }
+          annotations:
+            summary: "Cats vs Dogs is unavailable"
+            description: "The deployment cats-vs-dogs has had no available replicas for 30 seconds."
+        - alert: CatsDogsHighCPU
+          expr: |
+            sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="cats-dogs",container="cats-vs-dogs"}[1m]))
+              / sum by (pod) (kube_pod_container_resource_limits{namespace="cats-dogs",container="cats-vs-dogs",resource="cpu"})
+              > 0.8
+          for: 30s
+          labels: { severity: warning, team: ops }
+          annotations:
+            summary: "High CPU on {{ $labels.pod }}"
+            description: "CPU usage is {{ $value | humanizePercentage }} of the limit (threshold 80%)."
+        - alert: CatsDogsHighMemory
+          expr: |
+            sum by (pod) (container_memory_working_set_bytes{namespace="cats-dogs",container="cats-vs-dogs"})
+              / sum by (pod) (kube_pod_container_resource_limits{namespace="cats-dogs",container="cats-vs-dogs",resource="memory"})
+              > 0.8
+          for: 1m
+          labels: { severity: warning, team: ops }
+          annotations:
+            summary: "High memory on {{ $labels.pod }}"
+            description: "Memory usage is {{ $value | humanizePercentage }} of the limit (threshold 80%)."

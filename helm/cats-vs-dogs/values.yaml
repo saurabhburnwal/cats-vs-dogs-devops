@@ -1,0 +1,14 @@
+replicaCount: 2
+image:
+  repository: saurabhburnwal/cats-vs-dogs
+  tag: "2.0.0"
+config:
+  title: "Cats vs Dogs"
+  welcomeMessage: "Which team gets your vote?"
+  environment: production
+service:
+  nodePort: 30081
+resources:
+  requests: {cpu: 100m, memory: 64Mi}
+  limits: {cpu: 200m, memory: 128Mi}
+redis: {}  # Supply redis.password when installing or upgrading.

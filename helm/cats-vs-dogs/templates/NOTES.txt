@@ -1,0 +1,5 @@
+Open http://<node-ip>:{{ .Values.service.nodePort }} to vote.
+For local access, run
+  kubectl -n {{ .Release.Namespace }} port-forward service/{{ .Release.Name }}-web 8080:80
+Then visit http://localhost:8080.
+Redis uses emptyDir. Replacing its pod clears the votes.

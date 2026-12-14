@@ -1,0 +1,57 @@
+# Values for the prometheus-community/kube-prometheus-stack chart (release "monitoring").
+# It installs Prometheus, Alertmanager, Grafana, kube-state-metrics and node-exporter.
+fullnameOverride: kps
+
+# kind does not expose these control-plane components, so they are not scraped.
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeEtcd: { enabled: false }
+kubeProxy: { enabled: false }
+
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 1d
+    resources:
+      requests: { cpu: 100m, memory: 300Mi }
+
+alertmanager:
+  service:
+    type: NodePort
+    nodePort: 30093
+  config:
+    global:
+      resolve_timeout: 1m
+      smtp_smarthost: mailpit.monitoring.svc.cluster.local:1025
+      smtp_from: alertmanager@cats-dogs.local
+      smtp_require_tls: false
+    route:
+      receiver: "null"            # alerts that are not ours are not mailed
+      group_by: [alertname, namespace]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 1h
+      routes:
+        - receiver: ops-team-email
+          matchers:
+            - team="ops"
+    receivers:
+      - name: "null"
+      - name: ops-team-email
+        email_configs:
+          - to: ops-team@cats-dogs.local
+            send_resolved: true
+
+grafana:
+  service:
+    type: NodePort
+    nodePort: 30030
+  # Read-only access without a login; the port is bound to 127.0.0.1 only.
+  grafana.ini:
+    auth.anonymous:
+      enabled: true
+      org_role: Viewer
